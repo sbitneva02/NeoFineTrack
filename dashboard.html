@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NeoFinTrack — Личный кабинет</title>
+  <!-- FullCalendar -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/locales/ru.global.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+  }
+
+  body {
+    background-color: #f4f7fa;
+    color: #333;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* === Боковая панель === */
+  .sidebar {
+    width: 250px;
+    background: #2c3e50;
+    color: white;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .user-info h2 {
+    font-size: 1.4rem;
+    cursor: pointer;
+    word-break: break-word;
+  }
+
+  .user-info .email {
+    font-size: 0.85rem;
+    color: #bdc3c7;
+    margin-top: 4px;
+    opacity: 0.9;
+    word-break: break-word;
+  }
+
+  .menu a {
+    display: block;
+    color: #ecf0f1;
+    padding: 12px;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: background 0.2s;
+    font-size: 1rem;
+  }
+
+  .menu a:hover {
+    background: #34495e;
+  }
+
+  /* === Основной контент === */
+  .main-content {
+    flex: 1;
+    padding: 20px;
+    margin-left: 250px; /* Отступ под боковую панель */
+    overflow-y: auto;
+  }
+  /* === Курсы и баланс === */
+  .rates-display {
+    font-size: 1.3rem; /* Крупнее */
+    font-weight: bold;
+    color: #2c3e50; /* Темнее */
+    text-align: right;
+    margin-bottom: 5px;
+  }
+
+  .balance-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-bottom: 20px;
+  }
+  .balance-label {
+    color: #2ecc71; /* Зелёный */
+    font-weight: bold;
+    font-size: 1.4rem; /* Крупный шрифт */
+  }
+
+  .balance-value {
+    background: white;
+    border: 1px solid #eee;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 1.3rem;
+    min-width: 120px;
+    text-align: right;
+  }
+  /* === Карточки и секции === */
+  .section {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    margin-bottom: 24px;
+    display: none;
+  }
+
+  .section.active {
+    display: block;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+    margin: 0 0 20px;
+    color: #2c3e50;
+    text-align: center;
+  }
+
+  /* === Формы === */
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+
+  .btn {
+    padding: 12px 20px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1rem;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  /* === Списки элементов === */
+  .transaction-item, .debt-item, .planned-item, .goal-item, .budget-item {
+    padding: 16px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .transaction-item:last-child,
+  .debt-item:last-child,
+  .planned-item:last-child,
+  .goal-item:last-child,
+  .budget-item:last-child {
+    border: none;
+  }
+
+  .income { color: #2ecc71; }
+  .expense { color: #e74c3c; }
+
+  .transaction-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    width: auto;
+    justify-content: flex-end;
+    
+  }
+
+  .transaction-actions button {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    border-radius: 4px;
+    flex: 1;
+    min-width: 32px;
+  }
+
+  /* === Графики и календарь === */
+  #full-calendar {
+    height: auto !important;
+    min-height: 400px;
+  }
+
+  canvas {
+    max-width: 100% !important;
+    height: 200px !important;
+  }
+  
+
+  /* === Уведомления === */
+  #welcome-message {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #2ecc71;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    font-size: 1rem;
+  }
+
+  /* === Адаптивность для мобильных устройств === */
+  @media (max-width: 768px) {
+    canvas {
+      height: 250px !important; /* На телефоне оставляем чуть больше */
+    }
+
+    .sidebar {
+      position: relative;
+      width: 100%;
+      height: auto;
+      padding: 15px;
+    }
+
+    .main-content {
+      margin-left: 0;
+      padding: 15px;
+    }
+
+    .menu a {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .section {
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .btn {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    .transaction-item {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .transaction-actions {
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .transaction-actions button {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    #welcome-message {
+      top: 10px;
+      right: 10px;
+      padding: 10px 15px;
+      font-size: 0.9rem;
+    }
+  }
+  </style>
+</head>
+<body>
+
+<!-- Исчезающее приветствие -->
+<div id="welcome-message" style="display:none;"></div>
+
+<!-- Боковая панель -->
+<div class="sidebar">
+  <div class="user-info">
+    <h2 id="sidebar-nickname">User</h2>
+    <div class="email" id="sidebar-email">user@example.com</div>
+  </div>
+  <div class="menu">
+    <a href="#" onclick="showSection('today-transactions')">📋 Главная</a>
+    <a href="#" onclick="showSection('add-transaction')">➕ Добавить доход/расход</a>
+    <a href="#" onclick="showSection('planned-transactions')">📅 Запланированные операции</a>
+    <a href="#" onclick="showSection('calendar')">📆 Календарь</a>
+    <a href="#" onclick="showSection('charts')">📊 Графики</a>
+    <a href="#" onclick="showSection('debts')">💳 Долги</a>
+    <a href="#" onclick="showSection('goals')">🎯 Цели</a>
+    <a href="#" onclick="showSection('budgets')">📈 Бюджеты</a>
+    <a href="#" onclick="showSection('settings')">⚙️ Настройки</a>
+    <a href="#" onclick="logout()" style="color: #e74c3c;">🚪 Выйти</a>
+  </div>
+</div>
+
+<!-- Основной контент -->
+<div class="main-content">
+
+  <!-- Секция: Главная -->
+  <div id="today-transactions" class="section active">
+    <div class="rates-display" id="rates-display">Курсы: USD: 90, EUR: 100</div>
+    <div class="balance-card">
+      <span class="balance-label">Баланс</span>
+      <span class="balance-value" id="total-balance">0 ₽</span>
+    </div>
+    <h2 class="section-title" id="date-title">Главная</h2>
+    
+    <!-- Операции за день -->
+    <h3>Операции за сегодня</h3>
+    <div id="transactions-list">
+      <div class="transaction-item">Нет операций</div>
+    </div>
+    
+    <!-- Итог за день -->
+    <div id="daily-summary" style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px;"></div>
+    
+    
+    <div style="margin-top: 15px; text-align: center;">
+      <button class="btn" onclick="prevDay()">← Предыдущий день</button>
+      <button class="btn" onclick="nextDay()">Следующий день →</button>
+    </div>
+  </div>
+
+  <!-- Секция: Добавить транзакцию -->
+  <div id="add-transaction" class="section">
+    <h2 class="section-title">Добавить доход/расход</h2>
+    <div class="form-group">
+      <label>Тип</label>
+      <select id="trans-type" onchange="toggleTransactionForm()">
+        <option value="income">Доход</option>
+        <option value="expense">Расход</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Сумма</label>
+      <input type="number" id="trans-amount" placeholder="0" min="0" step="0.01">
+    </div>
+    <div class="form-group" id="income-category-group">
+      <label>Категория дохода</label>
+      <input list="income-categories" id="trans-income-category" placeholder="Выберите или введите">
+      <datalist id="income-categories"></datalist>
+    </div>
+    <div class="form-group" id="expense-category-group" style="display:none;">
+      <label>Категория расхода</label>
+      <input list="expense-categories" id="trans-expense-category" placeholder="Выберите или введите">
+      <datalist id="expense-categories"></datalist>
+    </div>
+    <div class="form-group" id="subcategory-group" style="display:none;">
+      <label>Подкатегория</label>
+      <input type="text" id="trans-subcategory" placeholder="Метро, АЗС...">
+    </div>
+    <div class="form-group" id="tags-group" style="display:none;">
+      <label>Теги (через запятую)</label>
+      <input type="text" id="trans-tags" placeholder="еда, дом, онлайн">
+    </div>
+    <button class="btn" onclick="addTransaction()">Добавить</button>
+  </div>
+
+  <!-- Секция: Запланированные операции -->
+  <div id="planned-transactions" class="section">
+    <h2 class="section-title">Запланированные операции</h2>
+    <div class="form-group">
+      <label>Тип</label>
+      <select id="planned-type" onchange="togglePlannedForm()">
+        <option value="income">Доход</option>
+        <option value="expense">Расход</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Сумма</label>
+      <input type="number" id="planned-amount" placeholder="0" min="0" step="0.01">
+    </div>
+    <div class="form-group" id="planned-income-group">
+      <label>Категория дохода</label>
+      <input list="income-categories-planned" id="planned-income-category" placeholder="Выберите или введите">
+      <datalist id="income-categories-planned"></datalist>
+    </div>
+    <div class="form-group" id="planned-expense-group" style="display:none;">
+      <label>Категория расхода</label>
+      <input list="expense-categories-planned" id="planned-expense-category" placeholder="Выберите или введите">
+      <datalist id="expense-categories-planned"></datalist>
+    </div>
+    <div class="form-group">
+      <label>Частота</label>
+      <select id="planned-frequency">
+        <option value="daily">Ежедневно</option>
+        <option value="weekly">Еженедельно</option>
+        <option value="monthly">Ежемесячно</option>
+        <option value="yearly">Ежегодно</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Дата начала</label>
+      <input type="date" id="planned-start-date">
+    </div>
+    <button class="btn" onclick="addPlannedTransaction()">Добавить запланированную операцию</button>
+    
+    <h3 style="margin-top: 20px;">Ваши запланированные операции</h3>
+    <div id="planned-list-full"></div>
+  </div>
+
+  <!-- Секция: Календарь -->
+  <div id="calendar" class="section">
+    <h2 class="section-title">Календарь операций</h2>
+    <div id="full-calendar"></div>
+  </div>
+
+  <!-- Секция: Графики -->
+  <div id="charts" class="section">
+    <h2 class="section-title">Графики доходов и расходов</h2>
+    
+    <!-- Выбор периода -->
+    <div style="display: flex; gap: 10px; margin-bottom: 15px; justify-content: center;">
+      <select id="chart-period" onchange="changeChartPeriod()">
+        <option value="day">День</option>
+        <option value="week">Неделя</option>
+        <option value="month" selected>Месяц</option>
+        <option value="year">Год</option>
+      </select>
+      
+      <!-- Кнопки навигации -->
+      <button class="btn" style="padding: 6px 12px;" onclick="prevChartPeriod()">←</button>
+      <button class="btn" style="padding: 6px 12px;" onclick="nextChartPeriod()">→</button>
+    </div>
+    
+    <!-- Заголовок периода -->
+    <h3 id="chart-period-title" style="text-align: center; margin: 10px 0;"></h3>
+
+    <!-- БЛОК ИТОГОВ -->
+    <div id="chart-summary" style="text-align: center; margin: 10px 0; font-weight: bold;"></div>
+    
+    <!-- График -->
+    <canvas id="finance-chart"></canvas>
+    
+    <!-- Сообщение об отсутствии данных -->
+    <div id="chart-no-data" style="text-align: center; margin-top: 20px; display: none;">
+      Операций нет
+    </div>
+  </div>
+
+  <!-- Секция: Долги -->
+  <div id="debts" class="section">
+    <h2 class="section-title">Управление долгами</h2>
+    <div class="form-group">
+      <label>Тип долга</label>
+      <select id="debt-type" onchange="toggleDebtForm()">
+        <option value="loan">Заём (личный)</option>
+        <option value="credit">Кредит (банк)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Сумма</label>
+      <input type="number" id="debt-amount" placeholder="0" step="0.01">
+    </div>
+    <div class="form-group">
+      <label id="debt-creditor-label">Кому / Банк</label>
+      <input list="creditor-list" id="debt-creditor" placeholder="Иван, Сбербанк и т.д.">
+      <datalist id="creditor-list">
+        <option value="Сбербанк">
+        <option value="ВТБ">
+        <option value="Тинькофф">
+        <option value="Альфа-Банк">
+        <option value="Газпромбанк">
+        <option value="Друг">
+        <option value="Родственник">
+        <option value="Коллега">
+      </datalist>
+    </div>
+    <div class="form-group">
+      <label>Дата начала выплат</label>
+      <input type="date" id="debt-date">
+    </div>
+    <div id="credit-fields" style="display:none;">
+      <div class="form-group">
+        <label>Годовая ставка (%)</label>
+        <input type="number" step="0.1" id="credit-rate" placeholder="12.5">
+      </div>
+      <div class="form-group">
+        <label>Срок (лет)</label>
+        <input type="number" step="0.1" id="credit-term-years" placeholder="2">
+      </div>
+      <div class="form-group">
+        <label>Ежемесячный платёж (₽)</label>
+        <input type="number" id="credit-monthly" placeholder="Рассчитается автоматически" readonly>
+        <label><input type="checkbox" id="credit-overpay"> Излишки идут на погашение основного долга</label>
+      </div>
+    </div>
+    <button class="btn" onclick="addDebt()">Добавить долг</button>
+    <h3 style="margin-top: 20px;">Ваши долги</h3>
+    <div id="debts-list"></div>
+  </div>
+
+  <!-- Секция: Цели -->
+  <div id="goals" class="section">
+    <h2 class="section-title">Финансовые цели</h2>
+    <div class="form-group">
+      <label>Название цели</label>
+      <input type="text" id="goal-name" placeholder="Накопить на отпуск">
+    </div>
+    <div class="form-group">
+      <label>Целевая сумма</label>
+      <input type="number" id="goal-amount" placeholder="50000" step="0.01">
+    </div>
+    <button class="btn" onclick="addGoal()">Добавить цель</button>
+    <h3 style="margin-top: 20px;">Ваши цели</h3>
+    <div id="goals-list"></div>
+  </div>
+
+  <!-- Секция: Бюджеты -->
+  <div id="budgets" class="section">
+    <h2 class="section-title">Бюджеты по категориям</h2>
+    <div class="form-group">
+      <label>Категория</label>
+      <input list="budget-categories" id="budget-category" placeholder="Продукты">
+      <datalist id="budget-categories"></datalist>
+    </div>
+    <div class="form-group">
+      <label>Лимит в месяц (₽)</label>
+      <input type="number" id="budget-limit" placeholder="10000" step="0.01">
+    </div>
+    <button class="btn" onclick="addBudget()">Добавить бюджет</button>
+    <h3 style="margin-top: 20px;">Ваши бюджеты</h3>
+    <div id="budgets-list"></div>
+  </div>
+
+  <!-- Секция: Настройки -->
+  <div id="settings" class="section">
+    <h2 class="section-title">Настройки</h2>
+    <div class="form-group">
+      <label>Никнейм</label>
+      <input type="text" id="settings-nickname" placeholder="Ваш ник" maxlength="15" minlength="1">
+      <button class="btn" onclick="saveNickname()">Сохранить никнейм</button>
+    </div>
+    <h2 style="text-align: center; margin: 20px 0;">🔔 Уведомления</h2>
+    <div class="form-group">
+      <label class="checkbox-group">
+        <input type="checkbox" id="notif-debt">
+        Напоминать о долгах
+      </label>
+      <label class="checkbox-group">
+        <input type="checkbox" id="notif-recur">
+        Напоминать о повторяющихся операциях
+      </label>
+      <label class="checkbox-group">
+        <input type="checkbox" id="notif-budget">
+        Уведомлять о превышении бюджета
+      </label>
+      <div class="form-group">
+        <label>Дни напоминаний (через запятую)</label>
+        <input type="text" id="notif-days" value="1,3,7">
+      </div>
+      <button class="btn" onclick="saveNotifications()">Сохранить уведомления</button>
+    </div>
+    <button class="btn" style="background:#e74c3c;" onclick="deleteAccount()">🗑️ Удалить аккаунт</button>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'http://localhost:5000/api';
+  const token = localStorage.getItem('token');
+  let nickname = localStorage.getItem('nickname');
+
+  if (!token) {
+    alert('Не авторизован! Перенаправление на главную...');
+    window.location.href = 'index.html';
+  }
+  function authHeader() {
+    return { 
+      'Authorization': `Bearer ${token}`, // ← token теперь определён
+      'Content-Type': 'application/json'
+    };
+  }
+
+  document.getElementById('sidebar-nickname').textContent = nickname || 'User';
+  let currentDateString = new Date().toISOString().split('T')[0]; // "2026-01-21"
+
+  // Глобальные переменные для графиков
+  let currentChartPeriod = 'month';
+  let currentChartDate = new Date();
+
+  // === СТАНДАРТНЫЕ КАТЕГОРИИ ===
+  const DEFAULT_INCOME_CATEGORIES = ['Зарплата', 'Подработка', 'Подарок', 'Инвестиции', 'Прочее'];
+  const DEFAULT_EXPENSE_CATEGORIES = [
+    'Продукты', 'Транспорт', 'ЖКХ', 'Развлечения', 'Одежда',
+    'Здоровье', 'Образование', 'Кафе/рестораны', 'Подписки', 'Прочее'
+  ];
+  // Загрузка категорий пользователя и объединение со стандартными
+  async function loadCategories() {
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+      const transactions = await res.json();
+
+      // Получаем уникальные категории из транзакций пользователя
+      const userIncomeCats = [...new Set(
+        transactions
+          .filter(t => t.type === 'income' && !t.isTemplate)
+          .map(t => t.category)
+      )].filter(Boolean); // Убираем пустые значения
+
+      const userExpenseCats = [...new Set(
+        transactions
+          .filter(t => t.type === 'expense' && !t.isTemplate)
+          .map(t => t.category)
+      )].filter(Boolean);
+
+      // Объединяем со стандартными списками, убирая дубликаты
+      const incomeCats = [...new Set([...DEFAULT_INCOME_CATEGORIES, ...userIncomeCats])];
+      const expenseCats = [...new Set([...DEFAULT_EXPENSE_CATEGORIES, ...userExpenseCats])];
+
+      // Обновляем все <datalist> на странице
+      updateDatalist('income-categories', incomeCats);
+      updateDatalist('income-categories-planned', incomeCats);
+      updateDatalist('expense-categories', expenseCats);
+      updateDatalist('expense-categories-planned', expenseCats);
+      updateDatalist('budget-categories', expenseCats); // Бюджеты только для расходов
+    } catch (err) {
+      console.error('Ошибка загрузки категорий:', err);
+    }
+  }
+
+  // Вспомогательная функция для обновления <datalist>
+  function updateDatalist(datalistId, items) {
+    const datalist = document.getElementById(datalistId);
+    if (datalist) {
+      datalist.innerHTML = items.map(cat => `<option value="${cat}">`).join('');
+    }
+  }
+
+  function authHeader() {
+    return { 
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    };
+  }
+
+  // Приветствие
+  const welcomeMsg = document.getElementById('welcome-message');
+  welcomeMsg.textContent = `Добро пожаловать, ${nickname || 'пользователь'}!`;
+  welcomeMsg.style.display = 'block';
+  setTimeout(() => {
+    welcomeMsg.style.opacity = '0';
+    setTimeout(() => welcomeMsg.style.display = 'none', 300);
+  }, 3000);
+
+  // Навигация
+  function showSection(sectionId) {
+    document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+    document.getElementById(sectionId).classList.add('active');
+    if (sectionId === 'debts') loadDebts();
+    if (sectionId === 'goals') loadGoals();
+    if (sectionId === 'budgets') {
+      loadBudgets();
+      loadBudgetCategories();
+      loadCategories();
+    }
+    if (sectionId === 'planned-transactions') {
+      loadPlannedTransactionsFull();
+      loadUserCategoriesForPlanned();
+      loadCategories();
+    }
+    if (sectionId === 'add-transaction') {
+      loadUserCategories();
+      loadCategories();
+    }
+    if (sectionId === 'today-transactions') {
+      loadTransactionsByDate();
+      loadPlannedOnMain();
+    }
+  }
+
+  // Работа с датой
+  function formatDateAsISO(date) {
+    return date.toISOString().split('T')[0];
+  }
+
+  function updateDateTitle() {
+    const date = new Date(currentDateString);
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    const title = date.toLocaleDateString('ru-RU', options);
+    document.getElementById('date-title').textContent = `Операции за ${title}`;
+  }
+
+  function prevDay() {
+    const date = new Date(currentDateString);
+    date.setDate(date.getDate() - 1);
+    currentDateString = formatDateAsISO(date);
+    updateDateTitle();
+    loadTransactionsByDate();
+  }
+
+  function nextDay() {
+    const date = new Date(currentDateString);
+    date.setDate(date.getDate() + 1);
+    currentDateString = formatDateAsISO(date);
+    updateDateTitle();
+    loadTransactionsByDate();
+  }
+
+  // Форматирование заголовка графика
+  function formatPeriodTitle(date, period) {
+    switch (period) {
+      case 'day':
+        return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+      case 'week': {
+        const start = new Date(date);
+        const day = start.getDay();
+        const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+        start.setDate(diff);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        return `Неделя с ${start.toLocaleDateString('ru-RU')} по ${end.toLocaleDateString('ru-RU')}`;
+      }
+      case 'month':
+        return date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      case 'year':
+        return date.toLocaleDateString('ru-RU', { year: 'numeric' });
+      default:
+        return '';
+    }
+  }
+
+  // Графики: изменение периода
+  function changeChartPeriod() {
+    currentChartPeriod = document.getElementById('chart-period').value;
+    currentChartDate = new Date();
+    renderChart();
+  }
+
+  // Графики: навигация
+  function prevChartPeriod() {
+    switch (currentChartPeriod) {
+      case 'day': currentChartDate.setDate(currentChartDate.getDate() - 1); break;
+      case 'week': currentChartDate.setDate(currentChartDate.getDate() - 7); break;
+      case 'month': currentChartDate.setMonth(currentChartDate.getMonth() - 1); break;
+      case 'year': currentChartDate.setFullYear(currentChartDate.getFullYear() - 1); break;
+    }
+    renderChart();
+  }
+
+  function nextChartPeriod() {
+    switch (currentChartPeriod) {
+      case 'day': currentChartDate.setDate(currentChartDate.getDate() + 1); break;
+      case 'week': currentChartDate.setDate(currentChartDate.getDate() + 7); break;
+      case 'month': currentChartDate.setMonth(currentChartDate.getMonth() + 1); break;
+      case 'year': currentChartDate.setFullYear(currentChartDate.getFullYear() + 1); break;
+    }
+    renderChart();
+  }
+
+  // Загрузка данных
+  async function initDashboard() {
+    try {
+      const userRes = await fetch(`${API_BASE}/auth/user`, { headers: authHeader() });
+      const userData = await userRes.json();
+      document.getElementById('sidebar-email').textContent = userData.email;
+      document.getElementById('settings-nickname').value = userData.nickname;
+
+      const ratesRes = await fetch(`${API_BASE}/rates`);
+      const rates = await ratesRes.json();
+      document.querySelector('#rates-display').textContent = 
+        `Курсы: USD: ${rates.USD.toFixed(2)}, EUR: ${rates.EUR.toFixed(2)}`;
+
+      await Promise.all([
+        loadBalance(),
+        loadTransactionsByDate(),
+        renderCalendar(),
+        renderChart()
+      ]);
+    } catch (err) {
+      console.error(err);
+      alert('Ошибка загрузки данных');
+    }
+  }
+
+  async function loadBalance() {
+    const res = await fetch(`${API_BASE}/balance`, { headers: authHeader() });
+    const data = await res.json();
+    document.getElementById('total-balance').textContent = data.balance.toLocaleString('ru-RU') + ' ₽';
+  }
+
+  async function loadTransactionsByDate() {
+    const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+    const transactions = await res.json();
+    const filtered = transactions.filter(t => t.date === currentDateString && !t.isTemplate);
+    const container = document.getElementById('transactions-list');
+    
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="transaction-item">Нет операций</div>';
+    } else {
+      // ИСПОЛЬЗУЕМ ОБРАТНЫЕ КАВЫЧКИ ДЛЯ ВСЕЙ СТРОКИ!
+      container.innerHTML = filtered.map(t => `
+        <div class="transaction-item">
+          <span>${t.category}${t.subcategory ? ` / ${t.subcategory}` : ''}</span>
+          <span class="${t.type === 'income' ? 'income' : 'expense'}">
+            ${t.type === 'income' ? '+' : '-'}${t.amount.toLocaleString('ru-RU')} ₽
+          </span>
+          <div class="transaction-actions">
+            <!-- Теперь ${t.id} будет заменён на реальное число -->
+            <button onclick="editTransaction(${t.id})">✏️</button>
+            <button onclick="deleteTransaction(${t.id})">🗑️</button>
+          </div>
+        </div>
+      `).join(''); // Закрывающая обратная кавычка здесь
+    }
+
+    
+  }
+
+  // Удаление операции
+  // Удаление операции
+  async function deleteTransaction(id) {
+    if (!confirm('Удалить операцию?')) return;
+    const res = await fetch(`${API_BASE}/transactions/${id}`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Операция удалена');
+      loadTransactionsByDate();
+      renderCalendar();
+    } else {
+      let errorMessage = 'Неизвестная ошибка';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        // Если не JSON, оставляем дефолтное сообщение
+      }
+      alert('Ошибка удаления: ' + errorMessage);
+    }
+  }
+
+  // Редактирование операции
+  // Редактирование операции
+  async function editTransaction(id) {
+    try {
+      const res = await fetch(`${API_BASE}/transactions/${id}`, { headers: authHeader() });
+      
+      // Явная проверка статуса
+      if (!res.ok) {
+        let errorMessage = 'Не удалось загрузить операцию';
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch (e) {
+          // Если ответ не JSON, оставляем дефолтное сообщение
+        }
+        alert('Ошибка: ' + errorMessage);
+        return;
+      }
+
+      const trans = await res.json();
+      if (!trans) {
+        alert('Ошибка: Получен пустой ответ от сервера');
+        return;
+      }
+
+      // Заполнение формы
+      document.getElementById('trans-type').value = trans.type;
+      document.getElementById('trans-amount').value = trans.amount;
+      if (trans.type === 'income') {
+        toggleTransactionForm();
+        document.getElementById('trans-income-category').value = trans.category;
+      } else {
+        toggleTransactionForm();
+        document.getElementById('trans-expense-category').value = trans.category;
+        document.getElementById('trans-subcategory').value = trans.subcategory || '';
+        document.getElementById('trans-tags').value = (trans.tags || []).join(', ');
+      }
+
+      showSection('add-transaction');
+      window.editingTransactionId = id; // Устанавливаем ID для последующего обновления
+
+      const btn = document.querySelector('#add-transaction .btn');
+      btn.textContent = 'Сохранить';
+      btn.onclick = async () => {
+        const type = document.getElementById('trans-type').value;
+        const amount = parseFloat(document.getElementById('trans-amount').value);
+        let category;
+        if (type === 'income') {
+          category = document.getElementById('trans-income-category').value.trim();
+        } else {
+          category = document.getElementById('trans-expense-category').value.trim();
+        }
+
+        if (!amount || !category) return alert('Заполните все обязательные поля');
+
+        let body = {
+          type,
+          amount,
+          category,
+          account: 'Основной',
+          date: currentDateString
+        };
+
+        if (type === 'expense') {
+          body.subcategory = document.getElementById('trans-subcategory').value.trim() || undefined;
+          const tags = document.getElementById('trans-tags').value
+            .split(',')
+            .map(t => t.trim())
+            .filter(t => t);
+          if (tags.length) body.tags = tags;
+        }
+
+        const updateRes = await fetch(`${API_BASE}/transactions/${window.editingTransactionId}`, {
+          method: 'PUT',
+          headers: authHeader(),
+          body: JSON.stringify(body)
+        });
+
+        if (updateRes.ok) {
+          alert('Операция обновлена!');
+          // Сбрасываем кнопку
+          btn.textContent = 'Добавить';
+          btn.onclick = addTransaction;
+          delete window.editingTransactionId;
+          // Возвращаемся на главную и обновляем данные
+          showSection('today-transactions');
+          loadTransactionsByDate();
+          renderCalendar();
+        } else {
+          let errorMessage = 'Неизвестная ошибка';
+          try {
+            const errorData = await updateRes.json();
+            errorMessage = errorData.error || errorMessage;
+          } catch (e) {}
+          alert('Ошибка обновления: ' + errorMessage);
+        }
+      };
+    } catch (err) {
+      console.error('Ошибка при редактировании операции:', err);
+      alert('Ошибка подключения к серверу');
+    }
+  }
+
+  // Выход
+  function logout() {
+    if (confirm('Вы действительно хотите выйти?')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('nickname');
+      window.location.href = 'index.html';
+    }
+  }
+
+  // Изменение никнейма
+  async function saveNickname() {
+    const newNick = document.getElementById('settings-nickname').value.trim();
+    if (!newNick) return alert('Введите никнейм');
+    if (newNick.length > 15 || newNick.length < 3) {
+      return alert('Никнейм должен быть от 3 до 15 символов');
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/profile/nickname`, {
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify({ nickname: newNick })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert('Никнейм обновлён');
+        // Обновляем данные в localStorage
+        localStorage.setItem('nickname', newNick);
+        // Обновляем глобальную переменную
+        nickname = newNick;
+        // Обновляем интерфейс
+        document.getElementById('sidebar-nickname').textContent = newNick;
+        document.getElementById('settings-nickname').value = newNick;
+      } else if (res.status === 409) {
+        alert('Этот никнейм уже занят другим пользователем');
+      } else {
+        alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+      }
+    } catch (err) {
+      console.error('Ошибка подключения:', err);
+      alert('Ошибка подключения к серверу');
+    }
+  }
+  
+  // Удаление аккаунта
+  async function deleteAccount() {
+    if (!confirm('Вы уверены, что хотите удалить аккаунт? Это действие нельзя отменить.')) return;
+    const res = await fetch(`${API_BASE}/account/delete`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Аккаунт удалён');
+      localStorage.removeItem('token');
+      localStorage.removeItem('nickname');
+      window.location.href = 'index.html';
+    } else {
+      const err = await res.json();
+      alert('Ошибка удаления: ' + (err.error || 'неизвестная ошибка'));
+    }
+  }
+
+  // Добавление транзакции
+  function toggleTransactionForm() {
+    const type = document.getElementById('trans-type').value;
+    const incomeGroup = document.getElementById('income-category-group');
+    const expenseGroup = document.getElementById('expense-category-group');
+    const subcatGroup = document.getElementById('subcategory-group');
+    const tagsGroup = document.getElementById('tags-group');
+
+    if (type === 'income') {
+      incomeGroup.style.display = 'block';
+      expenseGroup.style.display = 'none';
+      subcatGroup.style.display = 'none';
+      tagsGroup.style.display = 'none';
+    } else {
+      incomeGroup.style.display = 'none';
+      expenseGroup.style.display = 'block';
+      subcatGroup.style.display = 'block';
+      tagsGroup.style.display = 'block';
+    }
+  }
+
+  async function loadUserCategories() {
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+      const transactions = await res.json();
+      const incomeCats = [...new Set(transactions.filter(t => t.type === 'income' && !t.isTemplate).map(t => t.category))];
+      const expenseCats = [...new Set(transactions.filter(t => t.type === 'expense' && !t.isTemplate).map(t => t.category))];
+      const incomeDatalist = document.getElementById('income-categories');
+      const expenseDatalist = document.getElementById('expense-categories');
+      incomeDatalist.innerHTML = incomeCats.map(cat => `<option value="${cat}">`).join('');
+      expenseDatalist.innerHTML = expenseCats.map(cat => `<option value="${cat}">`).join('');
+    } catch (err) {
+      console.error('Не удалось загрузить категории:', err);
+    }
+  }
+
+  async function loadUserCategoriesForPlanned() {
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+      const transactions = await res.json();
+      const incomeCats = [...new Set(transactions.filter(t => t.type === 'income' && !t.isTemplate).map(t => t.category))];
+      const expenseCats = [...new Set(transactions.filter(t => t.type === 'expense' && !t.isTemplate).map(t => t.category))];
+      const incomeDatalist = document.getElementById('income-categories-planned');
+      const expenseDatalist = document.getElementById('expense-categories-planned');
+      incomeDatalist.innerHTML = incomeCats.map(cat => `<option value="${cat}">`).join('');
+      expenseDatalist.innerHTML = expenseCats.map(cat => `<option value="${cat}">`).join('');
+    } catch (err) {
+      console.error('Не удалось загрузить категории для плана:', err);
+    }
+  }
+
+  function clearForm(formId) {
+    const form = document.getElementById(formId);
+    if (form) {
+      const inputs = form.querySelectorAll('input, select, textarea');
+      inputs.forEach(input => {
+        if (input.type === 'checkbox') {
+          input.checked = false;
+        } else {
+          input.value = '';
+        }
+      });
+    }
+  }
+
+  async function checkBudgetExceeded(category, amount) {
+    const budgetsRes = await fetch(`${API_BASE}/budgets`, { headers: authHeader() });
+    const budgets = await budgetsRes.json();
+    const budget = budgets.find(b => b.category === category);
+    if (!budget) return;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const startDateStr = formatDateAsISO(startOfMonth);
+    const endDateStr = formatDateAsISO(endOfMonth);
+    const transRes = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+    const transactions = await transRes.json();
+    const spent = transactions
+      .filter(t => t.type === 'expense' && !t.isTemplate && t.category === category && t.date >= startDateStr && t.date <= endDateStr)
+      .reduce((sum, t) => sum + t.amount, 0);
+    const totalAfter = spent + amount;
+    if (totalAfter > budget.monthly_limit) {
+      alert(`⚠️ Внимание! Вы превысили бюджет по категории "${category}"!\nЛимит: ${budget.monthly_limit.toLocaleString('ru-RU')} ₽, Потрачено: ${totalAfter.toLocaleString('ru-RU')} ₽`);
+    }
+  }
+
+  async function addTransaction() {
+    const type = document.getElementById('trans-type').value;
+    const amount = parseFloat(document.getElementById('trans-amount').value);
+    let category;
+
+    if (type === 'income') {
+      category = document.getElementById('trans-income-category').value.trim();
+    } else {
+      category = document.getElementById('trans-expense-category').value.trim();
+    }
+
+    if (!amount || !category) return alert('Заполните все обязательные поля');
+
+    let body = {
+      type,
+      amount,
+      category,
+      account: 'Основной',
+      date: currentDateString
+    };
+
+    if (type === 'expense') {
+      body.subcategory = document.getElementById('trans-subcategory').value.trim() || undefined;
+      const tags = document.getElementById('trans-tags').value
+        .split(',')
+        .map(t => t.trim())
+        .filter(t => t);
+      if (tags.length) body.tags = tags;
+    }
+
+    const res = await fetch(`${API_BASE}/transactions`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(body)
+    });
+
+    if (res.ok) {
+      alert('Транзакция добавлена!');
+      clearForm('add-transaction');
+      if (type === 'expense') {
+        checkBudgetExceeded(category, amount);
+      }
+      showSection('today-transactions');
+      loadTransactionsByDate();
+      renderCalendar();
+      loadBalance();
+    } else {
+      const err = await res.json();
+      alert('Ошибка: ' + (err.error || 'неизвестная ошибка'));
+    }
+  }
+
+  // Запланированные операции
+  function togglePlannedForm() {
+    const type = document.getElementById('planned-type').value;
+    const incomeGroup = document.getElementById('planned-income-group');
+    const expenseGroup = document.getElementById('planned-expense-group');
+
+    if (type === 'income') {
+      incomeGroup.style.display = 'block';
+      expenseGroup.style.display = 'none';
+    } else {
+      incomeGroup.style.display = 'none';
+      expenseGroup.style.display = 'block';
+    }
+  }
+
+  async function addPlannedTransaction() {
+    const type = document.getElementById('planned-type').value;
+    const amount = parseFloat(document.getElementById('planned-amount').value);
+    let category;
+
+    if (type === 'income') {
+      category = document.getElementById('planned-income-category').value.trim();
+    } else {
+      category = document.getElementById('planned-expense-category').value.trim();
+    }
+
+    const frequency = document.getElementById('planned-frequency').value;
+    const startDate = document.getElementById('planned-start-date').value;
+
+    if (!amount || !category || !startDate) return alert('Заполните все поля');
+
+    const body = {
+      type,
+      amount,
+      category,
+      account: 'Основной',
+      isTemplate: true,
+      recurrencePattern: frequency,
+      nextOccurrence: startDate,
+      date: startDate
+    };
+
+    const res = await fetch(`${API_BASE}/transactions`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(body)
+    });
+
+    if (res.ok) {
+      alert('Запланированная операция добавлена!');
+      clearForm('planned-transactions');
+      loadPlannedTransactionsFull();
+      renderCalendar();
+    } else {
+      const err = await res.json();
+      alert('Ошибка: ' + (err.error || 'неизвестная ошибка'));
+    }
+  }
+
+  async function loadPlannedTransactionsFull() {
+    const res = await fetch(`${API_BASE}/transactions/planned`, { headers: authHeader() });
+    const planned = await res.json();
+    const container = document.getElementById('planned-list-full');
+    
+    if (planned.length === 0) {
+      container.innerHTML = '<div class="planned-item">Нет запланированных операций</div>';
+    } else {
+      const freqMap = {
+        daily: 'Ежедневно',
+        weekly: 'Еженедельно',
+        monthly: 'Ежемесячно',
+        yearly: 'Ежегодно'
+      };
+      container.innerHTML = planned.map(t => {
+        const freqLabel = freqMap[t.recurrencePattern] || t.recurrencePattern;
+        const nextDate = t.nextOccurrence
+          ? new Date(t.nextOccurrence).toLocaleDateString('ru-RU')
+          : '—';
+        return `
+          <div class="planned-item">
+            <span>${t.category} (${freqLabel})</span>
+            <span>
+              ${t.type === 'income' ? '+' : '-'}${t.amount.toLocaleString('ru-RU')} ₽<br>
+              <small>Следующая: ${nextDate}</small>
+            </span>
+            <div class="transaction-actions">
+              <button onclick="editPlanned(${t.id})">✏️</button>
+              <button onclick="deletePlanned(${t.id})">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  async function deletePlanned(id) {
+    if (!confirm('Удалить заплонированую операцию?')) return;
+    const res = await fetch(`${API_BASE}/transactions/${id}`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Операция удалена');
+      loadPlannedTransactionsFull();
+      loadTransactionsByDate();
+      renderCalendar();
+    } else {
+      // Безопасное получение ошибки
+      let errorMessage = 'Неизвестная ошибка сервера';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        // Если ответ не JSON, оставляем дефолтное сообщение
+      }
+      alert('Ошибка удаления: ' + errorMessage);
+    }
+  }
+
+  async function editPlanned(id) {
+    const res = await fetch(`${API_BASE}/transactions/${id}`, { headers: authHeader() });
+    const trans = await res.json();
+    
+    if (!res.ok || !trans) {
+      alert('Ошибка загрузки операции');
+      return;
+    }
+
+    document.getElementById('planned-type').value = trans.type;
+    document.getElementById('planned-amount').value = trans.amount;
+    if (trans.nextOccurrence) {
+      const dateStr = trans.nextOccurrence.split('T')[0];
+      document.getElementById('planned-start-date').value = dateStr;
+    } else {
+      document.getElementById('planned-start-date').value = '';
+    }
+    document.getElementById('planned-frequency').value = trans.recurrencePattern || 'monthly';
+    
+    if (trans.type === 'income') {
+      togglePlannedForm();
+      document.getElementById('planned-income-category').value = trans.category;
+    } else {
+      togglePlannedForm();
+      document.getElementById('planned-expense-category').value = trans.category;
+    }
+    
+    showSection('planned-transactions');
+    window.editingPlannedId = id;
+    
+    const btn = document.querySelector('#planned-transactions .btn');
+    btn.textContent = 'Сохранить';
+    btn.onclick = async () => {
+      const type = document.getElementById('planned-type').value;
+      const amount = parseFloat(document.getElementById('planned-amount').value);
+      let category;
+      
+      if (type === 'income') {
+        category = document.getElementById('planned-income-category').value.trim();
+      } else {
+        category = document.getElementById('planned-expense-category').value.trim();
+      }
+      
+      const frequency = document.getElementById('planned-frequency').value;
+      const startDate = document.getElementById('planned-start-date').value;
+      
+      if (!amount || !category || !startDate) return alert('Заполните все поля');
+      
+      const body = {
+        type,
+        amount,
+        category,
+        account: 'Основной',
+        isTemplate: true,
+        recurrencePattern: frequency,
+        nextOccurrence: startDate
+      };
+      
+      const res = await fetch(`${API_BASE}/transactions/${window.editingPlannedId}`, {
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify(body)
+      });
+      
+      if (res.ok) {
+        alert('Операция обновлена!');
+        btn.textContent = 'Добавить запланированную операцию';
+        btn.onclick = addPlannedTransaction;
+        delete window.editingPlannedId;
+        loadPlannedTransactionsFull();
+        renderCalendar();
+      } else {
+        const err = await res.json();
+        alert('Ошибка: ' + (err.error || 'неизвестная ошибка'));
+      }
+    };
+  }
+  
+  // Долги
+  function toggleDebtForm() {
+    const type = document.getElementById('debt-type').value;
+    const creditFields = document.getElementById('credit-fields');
+    const creditorLabel = document.getElementById('debt-creditor-label');
+    if (type === 'credit') {
+      creditFields.style.display = 'block';
+      creditorLabel.textContent = 'Банк';
+    } else {
+      creditFields.style.display = 'none';
+      creditorLabel.textContent = 'Кому';
+    }
+  }
+
+  function recalculateMonthlyPayment() {
+    const amount = parseFloat(document.getElementById('debt-amount').value) || 0;
+    const rate = parseFloat(document.getElementById('credit-rate').value) || 0;
+    const years = parseFloat(document.getElementById('credit-term-years').value) || 0;
+    if (amount <= 0 || rate <= 0 || years <= 0) return;
+    const months = years * 12;
+    const r = rate / 100 / 12;
+    const monthly = amount * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+    document.getElementById('credit-monthly').value = monthly.toFixed(2);
+  }
+
+  document.getElementById('debt-amount').addEventListener('input', recalculateMonthlyPayment);
+  document.getElementById('credit-rate').addEventListener('input', recalculateMonthlyPayment);
+  document.getElementById('credit-term-years').addEventListener('input', recalculateMonthlyPayment);
+
+  async function addDebt() {
+    const type = document.getElementById('debt-type').value;
+    const amount = parseFloat(document.getElementById('debt-amount').value);
+    const creditor = document.getElementById('debt-creditor').value.trim();
+    const dueDate = document.getElementById('debt-date').value;
+    if (!amount || !creditor || !dueDate) return alert('Заполните все поля');
+    let debtData = {
+      amount,
+      toWhom: creditor,
+      dueDate,
+      category: type === 'credit' ? 'Кредит' : 'Заём'
+    };
+    if (type === 'credit') {
+      const rate = parseFloat(document.getElementById('credit-rate').value) || 0;
+      const years = parseFloat(document.getElementById('credit-term-years').value) || 1;
+      const monthly = parseFloat(document.getElementById('credit-monthly').value) || 0;
+      const overpay = document.getElementById('credit-overpay').checked;
+      debtData.rate = rate;
+      debtData.termYears = years;
+      debtData.monthlyPayment = monthly;
+      debtData.overpayToPrincipal = overpay;
+      debtData.totalAmount = amount;
+    }
+    const debtRes = await fetch(`${API_BASE}/debts`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(debtData)
+    });
+    if (!debtRes.ok) return alert('Ошибка при добавлении долга');
+    const debt = await debtRes.json();
+    const recurrence = type === 'credit' ? 'monthly' : 'once';
+    await fetch(`${API_BASE}/transactions`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({
+        type: 'expense',
+        amount: type === 'credit'
+          ? parseFloat(document.getElementById('credit-monthly').value)
+          : amount,
+        category: `Возврат долга: ${creditor}`,
+        account: 'Основной',
+        isTemplate: true,
+        recurrencePattern: recurrence,
+        nextOccurrence: dueDate,
+        date: dueDate
+      })
+    });
+    alert('Долг добавлен!');
+    clearForm('debts');
+    loadDebts();
+    loadPlannedTransactionsFull();
+    renderCalendar();
+  }
+
+  async function markDebtPaid(id) {
+    const res = await fetch(`${API_BASE}/debts/${id}/pay`, {
+      method: 'PATCH',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      loadDebts();
+      renderCalendar();
+    }
+  }
+
+  async function loadDebts() {
+    const res = await fetch(`${API_BASE}/debts`, { headers: authHeader() });
+    const debts = await res.json();
+    const container = document.getElementById('debts-list');
+    if (debts.length === 0) {
+      container.innerHTML = '<div class="debt-item">Нет долгов</div>';
+    } else {
+      container.innerHTML = debts.map(d => {
+        let extra = '';
+        if (d.category === 'Кредит') {
+          extra = `<br><small>Ставка: ${d.rate || 0}% | Срок: ${(d.term_years || 0)} лет</small>`;
+        }
+        return `
+          <div class="debt-item">
+            <div>
+              <strong>${d.to_whom}</strong> (${d.category})
+              ${d.is_paid ? '<span style="color:#2ecc71;">✅ ОПЛАЧЕН</span>' : ''}
+              <br>
+              Сумма: ${d.amount.toLocaleString('ru-RU')} ₽${extra}<br>
+              Начало выплат: ${new Date(d.due_date).toLocaleDateString('ru-RU')}
+            </div>
+            <div class="transaction-actions">
+              ${!d.is_paid ? `<button onclick="markDebtPaid(${d.id})">✅ Оплатить</button>` : ''}
+              <button onclick="editDebt(${d.id})">✏️</button>
+              <button onclick="deleteDebt(${d.id})">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  async function deleteDebt(id) {
+    if (!confirm('Удалить долг?')) return;
+    const res = await fetch(`${API_BASE}/debts/${id}`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Долг удалён');
+      loadDebts();
+      loadPlannedTransactionsFull();
+      renderCalendar();
+    } else {
+      // Безопасное получение ошибки
+      let errorMessage = 'Неизвестная ошибка сервера';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        // Если ответ не JSON, оставляем дефолтное сообщение
+      }
+      alert('Ошибка удаления: ' + errorMessage);
+    }
+  }
+
+  async function editDebt(id) {
+    const res = await fetch(`${API_BASE}/debts/${id}`, { headers: authHeader() });
+    const debt = await res.json();
+    if (!debt) return alert('Долг не найден');
+    
+    document.getElementById('debt-amount').value = debt.amount;
+    document.getElementById('debt-creditor').value = debt.to_whom;
+    document.getElementById('debt-date').value = debt.due_date;
+    document.getElementById('debt-type').value = debt.category === 'Кредит' ? 'credit' : 'loan';
+    toggleDebtForm();
+    if (debt.category === 'Кредит') {
+      document.getElementById('credit-bank').value = debt.bank || 'Сбербанк';
+      document.getElementById('credit-rate').value = debt.rate || '';
+      document.getElementById('credit-term-years').value = debt.term_years || '';
+      document.getElementById('credit-monthly').value = debt.monthly_payment || '';
+      document.getElementById('credit-overpay').checked = debt.overpay_to_principal || false;
+    }
+    showSection('debts');
+    
+    // 🔴 ОШИБКА: window.editingDebtId не устанавливалась
+    window.editingDebtId = id; // ← ДОБАВЬТЕ ЭТУ СТРОКУ
+    
+    const btn = document.querySelector('#debts .btn');
+    btn.textContent = 'Сохранить изменения';
+    btn.onclick = async () => {
+      // ... сбор данных ...
+      const res = await fetch(`${API_BASE}/debts/${window.editingDebtId}`, { // ← ВЕРНЫЙ ID
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify(debtData)
+      });
+      if (res.ok) {
+        alert('Долг обновлён');
+        btn.textContent = 'Добавить долг';
+        btn.onclick = addDebt;
+        delete window.editingDebtId; // ← СБРАСЫВАЕМ
+        loadDebts();
+      } else {
+        alert('Ошибка обновления');
+      }
+    };
+  }
+  // Оплата долга
+  async function markDebtPaid(id) {
+    if (!confirm('Вы уверены, что хотите оплатить этот долг?')) return;
+    
+    const res = await fetch(`${API_BASE}/debts/${id}/pay`, {
+      method: 'PATCH',
+      headers: authHeader()
+    });
+    
+    if (res.ok) {
+      alert('Долг успешно оплачен!');
+      loadDebts(); // Обновляем список долгов
+      loadBalance(); // Обновляем баланс
+      renderCalendar(); // Обновляем календарь
+    } else {
+      const err = await res.json();
+      alert('Ошибка оплаты: ' + (err.error || 'Неизвестная ошибка'));
+    }
+  }
+
+  // Цели
+  // Добавление цели
+  async function addGoal() {
+    const name = document.getElementById('goal-name').value.trim();
+    const amountStr = document.getElementById('goal-amount').value;
+    
+    // Валидация
+    if (!name) return alert('Укажите название цели');
+    if (!amountStr) return alert('Укажите целевую сумму');
+    
+    const amount = parseFloat(amountStr);
+    if (isNaN(amount) || amount <= 0) return alert('Сумма должна быть положительным числом');
+
+    try {
+      const res = await fetch(`${API_BASE}/goals`, {
+        method: 'POST',
+        headers: authHeader(),
+        body: JSON.stringify({ name, targetAmount: amount })
+      });
+
+      const data = await res.json();
+      
+      if (res.ok) {
+        alert('Цель добавлена!');
+        // Очистка формы
+        document.getElementById('goal-name').value = '';
+        document.getElementById('goal-amount').value = '';
+        loadGoals(); // Обновляем список
+      } else {
+        // Обработка ошибок сервера
+        alert('Ошибка: ' + (data.error || 'Не удалось создать цель'));
+      }
+    } catch (err) {
+      console.error('Ошибка сети:', err);
+      alert('Ошибка подключения к серверу. Проверьте, запущен ли он.');
+    }
+  }
+
+  async function loadGoals() {
+    const res = await fetch(`${API_BASE}/goals`, { headers: authHeader() });
+    const goals = await res.json();
+    const container = document.getElementById('goals-list');
+    if (goals.length === 0) {
+      container.innerHTML = '<div class="goal-item">Нет целей</div>';
+    } else {
+      container.innerHTML = goals.map(g => {
+        const isCompleted = (g.current_amount || 0) >= g.target_amount;
+        let actionBtn = '';
+        if (isCompleted) {
+          actionBtn = '<span style="color:#2ecc71; font-weight:bold;">✅ Накоплено!</span>';
+        } else {
+          actionBtn = `
+            <button onclick="addToGoal(${g.id})">+ Пополнить</button>
+            <button onclick="editGoal(${g.id})">✏️</button>
+            <button onclick="deleteGoal(${g.id})">🗑️</button>
+          `;
+        }
+        return `
+          <div class="goal-item">
+            <strong>${g.name}</strong><br>
+            Цель: ${g.target_amount.toLocaleString('ru-RU')} ₽<br>
+            Накоплено: ${(g.current_amount || 0).toLocaleString('ru-RU')} ₽
+            <div class="transaction-actions">
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Пополнение цели
+  async function addToGoal(goalId) {
+    const amountStr = prompt('Сколько перевести на цель?');
+    if (!amountStr) return;
+    
+    const amount = parseFloat(amountStr);
+    if (isNaN(amount) || amount <= 0) {
+      alert('Введите корректную положительную сумму');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/goals/${goalId}/contribute`, {
+        method: 'PATCH',
+        headers: authHeader(),
+        body: JSON.stringify({ amount })
+      });
+
+      const data = await res.json();
+      
+      if (res.ok) {
+        alert('Цель успешно пополнена!');
+        loadGoals();     // Обновляем список целей
+        loadBalance();   // Обновляем баланс
+      } else {
+        alert('Ошибка: ' + (data.error || 'Не удалось пополнить цель'));
+      }
+    } catch (err) {
+      console.error('Ошибка при пополнении цели:', err);
+      alert('Ошибка подключения к серверу');
+    }
+  }
+
+  async function deleteGoal(id) {
+    if (!confirm('Удалить долг?')) return;
+    const res = await fetch(`${API_BASE}/goals/${id}`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Цель удалена');
+      loadGoals();
+    } else {
+      // Безопасное получение ошибки
+      let errorMessage = 'Неизвестная ошибка сервера';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        // Если ответ не JSON, оставляем дефолтное сообщение
+      }
+      alert('Ошибка удаления: ' + errorMessage);
+    }
+  }
+
+  async function editGoal(id) {
+  const res = await fetch(`${API_BASE}/goals/${id}`, { headers: authHeader() });
+  const goal = await res.json();
+  if (!goal) return alert('Цель не найдена');
+  
+  document.getElementById('goal-name').value = goal.name;
+  document.getElementById('goal-amount').value = goal.target_amount;
+  showSection('goals');
+  
+  // 🔴 ОШИБКА: window.editingGoalId не устанавливалась
+  window.editingGoalId = id; // ← ДОБАВЬТЕ ЭТУ СТРОКУ
+  
+  const btn = document.querySelector('#goals .btn');
+  btn.textContent = 'Сохранить изменения';
+  btn.onclick = async () => {
+    const name = document.getElementById('goal-name').value.trim();
+    const amount = parseFloat(document.getElementById('goal-amount').value);
+    if (!name || isNaN(amount) || amount <= 0) return alert('Укажите название и сумму');
+    
+    const res = await fetch(`${API_BASE}/goals/${window.editingGoalId}`, { // ← ВЕРНЫЙ ID
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify({ name, targetAmount: amount })
+    });
+    if (res.ok) {
+      alert('Цель обновлена');
+      btn.textContent = 'Добавить цель';
+      btn.onclick = addGoal;
+      delete window.editingGoalId; // ← СБРАСЫВАЕМ
+      loadGoals();
+    } else {
+      alert('Ошибка обновления');
+    }
+  };
+}
+  async function editGoal(id) {
+    const res = await fetch(`${API_BASE}/goals/${id}`, { headers: authHeader() });
+    const goal = await res.json();
+    if (!goal) return alert('Цель не найдена');
+    
+    document.getElementById('goal-name').value = goal.name;
+    document.getElementById('goal-amount').value = goal.target_amount;
+    showSection('goals');
+    
+    // 🔴 ОШИБКА: window.editingGoalId не устанавливалась
+    window.editingGoalId = id; // ← ДОБАВЬТЕ ЭТУ СТРОКУ
+    
+    const btn = document.querySelector('#goals .btn');
+    btn.textContent = 'Сохранить изменения';
+    btn.onclick = async () => {
+      const name = document.getElementById('goal-name').value.trim();
+      const amount = parseFloat(document.getElementById('goal-amount').value);
+      if (!name || isNaN(amount) || amount <= 0) return alert('Укажите название и сумму');
+      
+      const res = await fetch(`${API_BASE}/goals/${window.editingGoalId}`, { // ← ВЕРНЫЙ ID
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify({ name, targetAmount: amount })
+      });
+      if (res.ok) {
+        alert('Цель обновлена');
+        btn.textContent = 'Добавить цель';
+        btn.onclick = addGoal;
+        delete window.editingGoalId; // ← СБРАСЫВАЕМ
+        loadGoals();
+      } else {
+        alert('Ошибка обновления');
+      }
+    };
+  }
+
+  // Бюджеты
+  async function loadBudgetCategories() {
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+      const transactions = await res.json();
+      const expenseCats = [...new Set(
+        transactions
+          .filter(t => t.type === 'expense' && !t.isTemplate)
+          .map(t => t.category)
+      )];
+      const datalist = document.getElementById('budget-categories');
+      datalist.innerHTML = expenseCats.map(cat => `<option value="${cat}">`).join('');
+    } catch (err) {
+      console.error('Не удалось загрузить категории для бюджета:', err);
+    }
+  }
+
+  async function addBudget() {
+    const category = document.getElementById('budget-category').value.trim();
+    const limit = parseFloat(document.getElementById('budget-limit').value);
+    if (!category || isNaN(limit) || limit <= 0) return alert('Укажите категорию и лимит');
+    const res = await fetch(`${API_BASE}/budgets`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ category, monthlyLimit: limit })
+    });
+    if (res.ok) {
+      alert('Бюджет добавлен!');
+      clearForm('budgets');
+      loadBudgets();
+    } else {
+      const err = await res.json();
+      alert('Ошибка: ' + (err.error || 'неизвестная ошибка'));
+    }
+  }
+
+  async function loadBudgets() {
+    const res = await fetch(`${API_BASE}/budgets`, { headers: authHeader() });
+    const budgets = await res.json();
+    const container = document.getElementById('budgets-list');
+    if (budgets.length === 0) {
+      container.innerHTML = '<div class="budget-item">Нет бюджетов</div>';
+    } else {
+      container.innerHTML = budgets.map(b => {
+        // Получаем текущие расходы по категории за месяц
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        const startDateStr = formatDateAsISO(startOfMonth);
+        const endDateStr = formatDateAsISO(endOfMonth);
+        
+        // Здесь мы не можем получить траты без дополнительного запроса
+        // Поэтому просто показываем лимит
+        return `
+          <div class="budget-item">
+            <strong>${b.category}</strong>: лимит ${b.monthly_limit.toLocaleString('ru-RU')} ₽
+            <div class="transaction-actions">
+              <button onclick="editBudget(${b.id})">✏️</button>
+              <button onclick="deleteBudget(${b.id})">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  async function deleteBudget(id) {
+    if (!confirm('Удалить бюджет?')) return;
+    const res = await fetch(`${API_BASE}/budgets/${id}`, {
+      method: 'DELETE',
+      headers: authHeader()
+    });
+    if (res.ok) {
+      alert('Бюджет удалена');
+      loadBudgets();
+    } else {
+      // Безопасное получение ошибки
+      let errorMessage = 'Неизвестная ошибка сервера';
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        // Если ответ не JSON, оставляем дефолтное сообщение
+      }
+      alert('Ошибка удаления: ' + errorMessage);
+  }
+  }
+
+  async function editBudget(id) {
+    const res = await fetch(`${API_BASE}/budgets/${id}`, { headers: authHeader() });
+    const budget = await res.json();
+    if (!budget) return alert('Бюджет не найден');
+    
+    document.getElementById('budget-category').value = budget.category;
+    document.getElementById('budget-limit').value = budget.monthly_limit;
+    showSection('budgets');
+    
+    // 🔴 ОШИБКА: window.editingBudgetId не устанавливалась
+    window.editingBudgetId = id; // ← ДОБАВЬТЕ ЭТУ СТРОКУ
+    
+    const btn = document.querySelector('#budgets .btn');
+    btn.textContent = 'Сохранить изменения';
+    btn.onclick = async () => {
+      const category = document.getElementById('budget-category').value.trim();
+      const limit = parseFloat(document.getElementById('budget-limit').value);
+      if (!category || isNaN(limit) || limit <= 0) return alert('Укажите категорию и лимит');
+      
+      const res = await fetch(`${API_BASE}/budgets/${window.editingBudgetId}`, { // ← ИСПОЛЬЗУЕТСЯ ВЕРНЫЙ ID
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify({ category, monthlyLimit: limit })
+      });
+      if (res.ok) {
+        alert('Бюджет обновлён');
+        btn.textContent = 'Добавить бюджет';
+        btn.onclick = addBudget;
+        delete window.editingBudgetId; // ← СБРАСЫВАЕМ ПЕРЕМЕННУЮ
+        loadBudgets();
+      } else {
+        alert('Ошибка обновления');
+      }
+    };
+  }
+
+  // Календарь
+  let calendarInstance = null; // Глобальная переменная для хранения экземпляра
+
+  async function renderCalendar() {
+    const [transRes, plannedRes] = await Promise.all([
+      fetch(`${API_BASE}/transactions`, { headers: authHeader() }),
+      fetch(`${API_BASE}/transactions/planned`, { headers: authHeader() })
+    ]);
+    const transactions = await transRes.json();
+    const planned = await plannedRes.json();
+    
+    // Формируем события
+    const eventsFromTransactions = transactions
+      .filter(t => !t.isTemplate)
+      .map(t => ({
+        title: `${t.category}: ${t.amount} ₽`,
+        start: t.date,
+        backgroundColor: t.type === 'income' ? '#2ecc71' : '#e74c3c',
+        borderColor: t.type === 'income' ? '#27ae60' : '#c0392b'
+      }));
+    
+    const eventsFromPlanned = planned.map(t => ({
+      title: `[ПЛАН] ${t.category}: ${t.amount} ₽`,
+      start: t.nextOccurrence ? new Date(t.nextOccurrence).toISOString().split('T')[0] : null,
+      backgroundColor: t.type === 'income' ? '#27ae60' : '#c0392b',
+      borderColor: t.type === 'income' ? '#219653' : '#993333',
+      textColor: '#fff'
+    })).filter(e => e.start);
+    
+    const allEvents = [...eventsFromTransactions, ...eventsFromPlanned];
+    const calendarEl = document.getElementById('full-calendar');
+
+    // Удаляем старый экземпляр, если он существует
+    if (calendarInstance) {
+      calendarInstance.destroy();
+    }
+
+    // Создаём новый экземпляр
+    calendarInstance = new FullCalendar.Calendar(calendarEl, {
+      locale: 'ru',
+      height: 'auto',
+      initialView: 'dayGridMonth',
+      events: allEvents,
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'dayGridMonth'
+      }
+    });
+    calendarInstance.render();
+  }
+
+  // Графики с выбором периода и итогами
+  async function renderChart() {
+    document.getElementById('chart-period-title').textContent = 
+      `График за ${formatPeriodTitle(currentChartDate, currentChartPeriod)}`;
+    
+    const res = await fetch(`${API_BASE}/transactions`, { headers: authHeader() });
+    const transactions = await res.json();
+    
+    let filtered = [];
+    const now = new Date(currentChartDate);
+    
+    switch (currentChartPeriod) {
+      case 'day': {
+        const targetDate = formatDateAsISO(now);
+        filtered = transactions.filter(t => t.date === targetDate && !t.isTemplate);
+        break;
+      }
+      case 'week': {
+        const start = new Date(now);
+        const day = start.getDay();
+        const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+        start.setDate(diff);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        filtered = transactions.filter(t => {
+          const transDate = new Date(t.date);
+          return transDate >= start && transDate <= end && !t.isTemplate;
+        });
+        break;
+      }
+      case 'month': {
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        filtered = transactions.filter(t => {
+          const transDate = new Date(t.date);
+          return transDate.getFullYear() === year && transDate.getMonth() === month && !t.isTemplate;
+        });
+        break;
+      }
+      case 'year': {
+        const year = now.getFullYear();
+        filtered = transactions.filter(t => new Date(t.date).getFullYear() === year && !t.isTemplate);
+        break;
+      }
+    }
+    
+    const noDataEl = document.getElementById('chart-no-data');
+    const chartCanvas = document.getElementById('finance-chart');
+    const summaryEl = document.getElementById('chart-summary');
+    
+    if (filtered.length === 0) {
+      noDataEl.style.display = 'block';
+      chartCanvas.style.display = 'none';
+      summaryEl.style.display = 'none';
+      return;
+    } else {
+      noDataEl.style.display = 'none';
+      chartCanvas.style.display = 'block';
+      summaryEl.style.display = 'block';
+    }
+
+    // === РАСЧЁТ ИТОГОВ ===
+    const incomeTotal = filtered.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+    const expenseTotal = filtered.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+    const netBalance = incomeTotal - expenseTotal;
+
+    // === ОТОБРАЖЕНИЕ ИТОГОВ ===
+    summaryEl.innerHTML = `
+      Доходы: ${incomeTotal.toLocaleString('ru-RU')} ₽ | 
+      Расходы: ${expenseTotal.toLocaleString('ru-RU')} ₽ | 
+     `;
+    
+    const incomeByCat = {};
+    const expenseByCat = {};
+    
+    filtered.forEach(t => {
+      if (t.type === 'income') {
+        incomeByCat[t.category] = (incomeByCat[t.category] || 0) + t.amount;
+      } else {
+        expenseByCat[t.category] = (expenseByCat[t.category] || 0) + t.amount;
+      }
+    });
+    
+    const existingChart = Chart.getChart('finance-chart');
+    if (existingChart) existingChart.destroy();
+    
+    const ctx = document.getElementById('finance-chart').getContext('2d');
+    const chartData = {
+      labels: [...Object.keys(incomeByCat), ...Object.keys(expenseByCat)],
+      datasets: [{
+        data: [...Object.values(incomeByCat), ...Object.values(expenseByCat)],
+        backgroundColor: [
+          ...Object.keys(incomeByCat).map(() => '#2ecc71'),
+          ...Object.keys(expenseByCat).map(() => '#e74c3c')
+        ],
+        borderColor: '#fff',
+        borderWidth: 1
+      }]
+    };
+
+    new Chart(ctx, {
+      type: 'pie',
+      data: chartData,
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: {
+            callbacks: {
+              label: (context) => context.label + ': ' + context.raw.toLocaleString('ru-RU') + ' ₽'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Инициализация
+  updateDateTitle();
+  initDashboard();
+</script>
+</body>
+</html>
